@@ -216,6 +216,8 @@ prefix but keep ``router-``. On the command line:
   - With several engines, the router sends a request to the engine that holds its prompt prefix. It takes the engine with
     the fewest requests when the loads differ by more than ``router-balance-abs-threshold`` (10) and
     ``router-balance-rel-threshold`` (1.2). Without a prefix cache, it always takes the engine with the fewest requests.
+  - ``router-policy: manual`` or ``consistent_hashing`` instead keeps the calls with one ``x-reef-session-key`` on one
+    engine, whatever its load. ``manual`` sends a call without that header to a random engine.
   - ``router-request-timeout-secs`` is 14400, or 60 seconds more than ``inference.timeout-s`` when that is longer. Keep
     it above the time of your longest generation, also of one whose client gave up.
 - External KV stores are not supported.

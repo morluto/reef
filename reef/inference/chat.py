@@ -297,13 +297,17 @@ class TokenNativeChatHandler(HttpInferenceHandler):
         return body
 
     def post_arguments(self, artifact: InferenceArtifact | None, path: str, payload: dict[str, Any]) -> dict[str, Any]:
-        """Forward ``REQUEST_SESSION_KEY`` to token-native engines for session-aware routing."""
+        """Forward ``REQUEST_SESSION_KEY`` to token-native engines for session-aware routing.
+
+        ``x-smg-routing-key`` is the name that the sticky policies of SGLang's router read, ``manual`` and
+        ``consistent_hashing``."""
         arguments = super().post_arguments(artifact, path, payload)
         session_key = REQUEST_SESSION_KEY.get()
         if session_key:
             headers = dict(arguments["headers"])
             headers.setdefault("x-session-id", session_key)
             headers.setdefault("x-reef-session-key", session_key)
+            headers.setdefault("x-smg-routing-key", session_key)
             arguments["headers"] = headers
         return arguments
 

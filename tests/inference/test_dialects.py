@@ -554,15 +554,16 @@ def test_token_native_chat_handler_forwards_session_key_headers():
 
     handler = TokenNativeChatHandler("http://engine", client=DummyClient(), model_path="m")
     unset_headers = handler.post_arguments(InferenceArtifact("a1"), "/generate", {"input_ids": [1]})["headers"]
-    assert "x-session-id" not in unset_headers and "x-reef-session-key" not in unset_headers
+    names = ("x-session-id", "x-reef-session-key", "x-smg-routing-key")
+    assert not set(names) & set(unset_headers)
 
     token = REQUEST_SESSION_KEY.set("sess-42")
     try:
         headers = handler.post_arguments(InferenceArtifact("a1"), "/generate", {"input_ids": [1]})["headers"]
     finally:
         REQUEST_SESSION_KEY.reset(token)
-    assert headers["x-session-id"] == "sess-42"
-    assert headers["x-reef-session-key"] == "sess-42"
+    # The sticky policies of SGLang's router read x-smg-routing-key and no other name.
+    assert {name: headers.get(name) for name in names} == dict.fromkeys(names, "sess-42")
 
 
 class MessageTokenTokenizer:
