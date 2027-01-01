@@ -13,6 +13,9 @@ permissions:
 
 env:
   COVERAGE_VERSION: "7.16.1"
+  # Cache downloads and this exact uv binary. Every job still resolves and installs
+  # its dependencies, so editing unrelated workflow steps can reuse the cache.
+  UV_VERSION: "0.12.13"
   UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
   UV_INSTALL_DIR: ${{ github.workspace }}/.ci-uv
 
@@ -38,10 +41,10 @@ jobs:
           path: |
             ${{ env.UV_CACHE_DIR }}
             ${{ env.UV_INSTALL_DIR }}
-          key: uv-${{ runner.os }}-${{ runner.arch }}-lint-3.12-${{ hashFiles('pyproject.toml', '.github/workflows/ci.yml') }}
+          key: uv-${{ env.UV_VERSION }}-${{ runner.os }}-${{ runner.arch }}-lint-3.12-${{ hashFiles('pyproject.toml') }}
       - name: Install uv on a cache miss
         if: steps.uv-cache.outputs.cache-hit != 'true'
-        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" uv==0.12.13
+        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" "uv==$UV_VERSION"
       - name: Add uv to PATH
         run: echo "$UV_INSTALL_DIR/bin" >> "$GITHUB_PATH"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -221,13 +224,13 @@ jobs:
           path: |
             ${{ env.UV_CACHE_DIR }}
             ${{ env.UV_INSTALL_DIR }}
-          key: uv-${{ runner.os }}-${{ runner.arch }}-test-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml', 'third_party/reef-client/pyproject.toml', '.github/workflows/ci.yml') }}
-          # Reuse downloads after workflow/dependency edits; uv still resolves
+          key: uv-${{ env.UV_VERSION }}-${{ runner.os }}-${{ runner.arch }}-test-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml', 'third_party/reef-client/pyproject.toml') }}
+          # Reuse downloads after dependency edits; uv still resolves
           # and installs the requested versions into a fresh environment.
-          restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-test-${{ matrix.python-version }}-
+          restore-keys: uv-${{ env.UV_VERSION }}-${{ runner.os }}-${{ runner.arch }}-test-${{ matrix.python-version }}-
       - name: Install uv on a cache miss
         if: steps.uv-cache.outputs.cache-hit != 'true'
-        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" uv==0.12.13
+        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" "uv==$UV_VERSION"
       - name: Add uv to PATH
         run: echo "$UV_INSTALL_DIR/bin" >> "$GITHUB_PATH"
       # huggingface_hub and harbor are declared core dependencies
@@ -463,10 +466,10 @@ jobs:
           path: |
             ${{ env.UV_CACHE_DIR }}
             ${{ env.UV_INSTALL_DIR }}
-          key: uv-${{ runner.os }}-${{ runner.arch }}-package-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml', 'third_party/reef-client/pyproject.toml', '.github/workflows/ci.yml') }}
+          key: uv-${{ env.UV_VERSION }}-${{ runner.os }}-${{ runner.arch }}-package-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml', 'third_party/reef-client/pyproject.toml') }}
       - name: Install uv on a cache miss
         if: steps.uv-cache.outputs.cache-hit != 'true'
-        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" uv==0.12.13
+        run: python -m pip install --no-deps --ignore-installed --prefix "$UV_INSTALL_DIR" "uv==$UV_VERSION"
       - name: Add uv to PATH
         run: echo "$UV_INSTALL_DIR/bin" >> "$GITHUB_PATH"
       - run: uv pip install --system --python python build twine
