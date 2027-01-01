@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'morluto/reef' && 'ubuntu-24.04' || 'blacksmith-4vcpu-ubuntu-2404' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,8 +152,9 @@ jobs:
     if: github.event_name != 'push' || needs.select-tests.outputs.tested-run == ''
     name: ${{ matrix.suite }} tests (${{ matrix.python-version }})
     # Nested bubblewrap jails require the verified Ubuntu 24.04 runner configuration.
-    runs-on: ${{ matrix.suite == 'sandbox' && 'ubuntu-24.04' || 'blacksmith-8vcpu-ubuntu-2404' }}
-    timeout-minutes: 10
+    runs-on: ${{ (matrix.suite == 'sandbox' || github.repository == 'morluto/reef') && 'ubuntu-24.04' || 'blacksmith-8vcpu-ubuntu-2404' }}
+    # Allow the same source suite to finish on the fork's four-core hosted runner.
+    timeout-minutes: ${{ matrix.suite == 'source' && github.repository == 'morluto/reef' && 20 || 10 }}
     services:
       postgres:
         image: ${{ matrix.suite == 'source' && 'postgres:16' || '' }}
@@ -197,7 +198,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/bubblewrap-package
-          key: bubblewrap-package-${{ runner.os }}-${{ runner.arch }}-${{ matrix.suite == 'sandbox' && 'ubuntu-24.04' || 'blacksmith-ubuntu-2404' }}
+          key: bubblewrap-package-${{ runner.os }}-${{ runner.arch }}-${{ (matrix.suite == 'sandbox' || github.repository == 'morluto/reef') && 'ubuntu-24.04' || 'blacksmith-ubuntu-2404' }}
       - run: |
           if ! ls "$HOME"/bubblewrap-package/bubblewrap_*.deb >/dev/null 2>&1; then
             # A mirror on another domain serves the same signed packages when the archive's name does not resolve.
@@ -353,7 +354,7 @@ jobs:
     if: >-
       always() && !github.event.pull_request.draft
       && (github.event_name != 'push' || needs.select-tests.outputs.tested-run == '')
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'morluto/reef' && 'ubuntu-24.04' || 'blacksmith-4vcpu-ubuntu-2404' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -415,7 +416,7 @@ jobs:
 
   package:
     needs: [select-tests]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'morluto/reef' && 'ubuntu-24.04' || 'blacksmith-4vcpu-ubuntu-2404' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
